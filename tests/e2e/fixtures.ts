@@ -57,12 +57,25 @@ export async function addPhotos(page: Page, names: readonly string[] = PHOTOS): 
  * ("Dodaj zdjęcia": photos and magazine, "Opcje": everything else), opened
  * on `tab` and closed afterwards.
  */
-export async function inPanel(page: Page, fn: () => Promise<void>, tab: 'photos' | 'options' = 'options'): Promise<void> {
-  const open = page.getByTestId(tab === 'photos' ? 'drawer-photos' : 'drawer-open');
+/** Panel group: a collapsible section on a computer; on a phone "photos" is its own tab, the rest share "Opcje". */
+export type PanelSection = 'photos' | 'look' | 'save';
+
+/** Computer: opens the panel section (only one is open at a time). */
+export async function openSection(page: Page, section: PanelSection): Promise<void> {
+  const toggle = page.getByTestId(`section-${section}-toggle`);
+  if (!(await toggle.isVisible())) return;
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+export async function inPanel(page: Page, fn: () => Promise<void>, section: PanelSection = 'look'): Promise<void> {
+  const open = page.getByTestId(section === 'photos' ? 'drawer-photos' : 'drawer-open');
   const mobile = await open.isVisible();
   if (mobile) {
     await open.click();
     await expect(page.getByTestId('drawer-close')).toBeVisible();
+  } else {
+    await openSection(page, section);
   }
   await fn();
   if (mobile) {

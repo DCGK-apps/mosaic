@@ -10,7 +10,7 @@ test('starts with an empty canvas', async ({ page }) => {
   await inPanel(page, async () => {
     await expect(page.getByTestId('export')).toBeDisabled();
     await expect(page.getByTestId('mode-auto')).toHaveCount(0); // layout options appear with photos
-  });
+  }, 'save');
 });
 
 test('added photos fill the sheet, each one exactly once', async ({ page }) => {

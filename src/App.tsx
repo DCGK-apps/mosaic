@@ -207,6 +207,7 @@ export function App() {
       >
         <Sidebar
           mosaic={mosaic}
+          desktop={desktop}
           onAddPhotos={() => fileInput.current?.click()}
           onDemoPhotos={
             import.meta.env.VITE_DEMO_PHOTOS === '1'

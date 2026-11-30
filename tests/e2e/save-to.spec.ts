@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addPhotos, openApp } from './fixtures';
+import { addPhotos, openApp, openSection } from './fixtures';
 
 test.beforeEach(async ({ page }, info) => {
   test.skip(!!info.project.use.isMobile, 'the "Save as" window is a computer feature');
@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }, info) => {
   });
   await openApp(page);
   await addPhotos(page, ['landscape', 'portrait']);
+  await openSection(page, 'save');
 });
 
 test('a single collage can be saved into a folder chosen in the "Save as" window', async ({ page }) => {
