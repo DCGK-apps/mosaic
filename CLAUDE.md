@@ -64,7 +64,10 @@ src/hooks/
                    newProject, undo/redo. Wystawia window.__mosaic {doc(), flush()} dla testów.
   useShortcuts.ts  Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y
 src/components/
-  sidebar/         Sidebar + sekcje: Photos, Magazine, Layout, Size, Style, Export, Project
+  sidebar/         Sidebar + sekcje: Photos, Magazine, Layout, Size, Style, Export, Project.
+                   Na komputerze (prop `desktop`) sekcje są w trzech rozwijanych działach `PanelSection`
+                   (photos = Zdjęcia + magazyn, look = Podział/Wymiary/Ramka, save = Eksport + Projekt), otwarty jeden naraz.
+                   Na telefonie bez zmian: zakładki „Zdjęcia / Opcje”. „Seria” (testid `auto-collage`) jest w nagłówku pod „Nowy”
   workspace/       Workspace (drop plików, „Dodaj napis”, zaznaczony napis), SheetView, Cell (kadrowanie, zamiana),
                    Divider (krawędź) + JunctionKnob (kropka w krzyżyku) – tylko uchwyty, useEdgeDrag (całe przeciąganie krawędzi), TextItem (napis + TextFrame z uchwytami), TextToolbar (pasek edycji napisu)
   NewProjectDialog.tsx  „Nowy projekt”: zapisać? → jako projekt / jako obraz
@@ -134,7 +137,7 @@ Sposoby chwytania (`useEdgeDrag` w `SheetView`, nasłuch na `window`, bo przebud
 
 ### Preferencje w localStorage (`mosaic.prefs`)
 
-`dpi`, `exportType`, `installDismissed`, `lastProjectName`, `lastImageName`, `autoMin`, `autoMax`, `autoSplit` ('size' | 'count'), `autoCount`, `autoOrder`, `autoSubfolders`, `lastSeriesName`.
+`dpi`, `exportType`, `installDismissed`, `panelSection` (otwarty dział panelu na komputerze), `lastProjectName`, `lastImageName`, `autoMin`, `autoMax`, `autoSplit` ('size' | 'count'), `autoCount`, `autoOrder`, `autoSubfolders`, `lastSeriesName`.
 
 ## Testy
 
@@ -142,6 +145,6 @@ Sposoby chwytania (`useEdgeDrag` w `SheetView`, nasłuch na `window`, bo przebud
 - `tests/e2e/*.spec.ts`, pomocnicze funkcje w `fixtures.ts`:
   - `openApp`, `addPhotos(page, ['landscape','portrait','square','wide'])` (pliki w `e2e/assets`),
   - `cells`, `getDoc` (czyta `window.__mosaic.doc()`),
-  - `inPanel(page, fn)`: na telefonie otwiera szufladę, wykonuje `fn` i ją zamyka. Akcje w panelu zawsze opakowuj w `inPanel`.
+  - `inPanel(page, fn, section = 'look')`: na telefonie otwiera szufladę (zakładka `photos` albo „Opcje”), na komputerze rozwija dział `photos` | `look` | `save`; wykonuje `fn` i zamyka szufladę. Akcje w panelu zawsze opakowuj w `inPanel`; zapis/eksport to `'save'`. Wewnątrz jednego bloku drugi dział otwiera `openSection(page, 'save')`.
 - Zapis w e2e: kliknij `project-save` lub `export`, potem `filename-save` (albo Enter w `filename-input`), a na `download` czekaj przy tym drugim kliknięciu.
 - Przed `page.reload()` wywołaj `__mosaic.flush()` i poczekaj na `body[data-ready="true"]`.

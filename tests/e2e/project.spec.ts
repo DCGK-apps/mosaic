@@ -1,12 +1,12 @@
 import { expect, test, type Download, type Page } from '@playwright/test';
-import { addPhotos, cells, getDoc, inPanel, openApp, shownPhotos, undoButton } from './fixtures';
+import { addPhotos, cells, getDoc, inPanel, openApp, openSection, shownPhotos, undoButton } from './fixtures';
 
 async function saveProject(page: Page) {
   let download!: Download;
   await inPanel(page, async () => {
     await page.getByTestId('project-save').click();
     [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('filename-save').click()]);
-  });
+  }, 'save');
   return { name: download.suggestedFilename(), path: (await download.path())! };
 }
 
@@ -82,13 +82,14 @@ test('saving a project is off until there is something to save', async ({ page }
   await inPanel(page, async () => {
     await expect(page.getByTestId('project-save')).toBeDisabled();
     await expect(page.getByTestId('project-open')).toBeEnabled();
-  });
+  }, 'save');
 });
 
 /** Clicks "Nowy projekt" in the panel; on a phone the dialog closes the drawer itself. */
 async function newProject(page: Page) {
   const open = page.getByTestId('drawer-open');
   if (await open.isVisible()) await open.click();
+  else await openSection(page, 'save');
   await page.getByTestId('project-new').click();
   await expect(page.getByTestId('new-project-dialog')).toBeVisible();
 }
@@ -154,7 +155,7 @@ test('new project: save the current one as an image first', async ({ page }) => 
 
 test('new project is off while there is nothing to lose', async ({ page }) => {
   await openApp(page);
-  await inPanel(page, () => expect(page.getByTestId('project-new')).toBeDisabled());
+  await inPanel(page, () => expect(page.getByTestId('project-new')).toBeDisabled(), 'save');
 });
 
 test('on a computer "Nowy projekt" is also at the top of the panel', async ({ page }, info) => {
@@ -179,7 +180,7 @@ test('save asks for the file name and suggests the last one with the next number
       suggested = await input.inputValue();
       if (name !== undefined) await input.fill(name);
       [download] = await Promise.all([page.waitForEvent('download'), input.press('Enter')]);
-    });
+    }, 'save');
     return { suggested, file: download.suggestedFilename() };
   };
   expect(await saveAs('wakacje')).toEqual({ suggested: 'kolaz_504x506mm', file: 'wakacje.mosaic' });
@@ -195,5 +196,5 @@ test('save asks for the file name and suggests the last one with the next number
     await expect(page.getByTestId('filename-input')).toHaveValue('wakacje03');
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('filename-dialog')).toHaveCount(0);
-  });
+  }, 'save');
 });

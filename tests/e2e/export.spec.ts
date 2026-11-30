@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Download, type Page } from '@playwright/test';
-import { addPhotos, cells, COLORS, getDoc, inPanel, openApp, pngSize } from './fixtures';
+import { addPhotos, cells, COLORS, getDoc, inPanel, openApp, openSection, pngSize } from './fixtures';
 
 async function exportFile(page: Page) {
   let download!: Download;
   await inPanel(page, async () => {
     await page.getByTestId('export').click();
     [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('filename-save').click()]);
-  });
+  }, 'save');
   return { name: download.suggestedFilename(), data: readFileSync((await download.path())!) };
 }
 
@@ -35,9 +35,10 @@ test('the saved file looks like the preview: same cells, frame and colours', asy
     await page.getByTestId('mode-cols').click();
     await page.getByTestId('gap').fill('20');
     await page.getByTestId('frame-color').fill('#00ff00');
+    await openSection(page, 'save');
     await page.getByTestId('dpi').selectOption('100');
   });
-  await inPanel(page, () => expect(page.getByTestId('export-size')).toHaveText('1984 × 1992 px'));
+  await inPanel(page, () => expect(page.getByTestId('export-size')).toHaveText('1984 × 1992 px'), 'save');
   const file = await exportFile(page);
   expect(file.name).toBe('kolaz_504x506mm.jpg');
 
@@ -65,6 +66,7 @@ test('"Ramka dookoła" (off by default) puts the frame around the whole collage,
     await page.getByTestId('mode-cols').click();
     await page.getByTestId('gap').fill('20');
     await page.getByTestId('frame-color').fill('#00ff00');
+    await openSection(page, 'save');
     await page.getByTestId('dpi').selectOption('100');
   });
   const sheet = (await page.getByTestId('sheet').boundingBox())!;
@@ -96,6 +98,7 @@ test('PNG export with the chosen resolution', async ({ page }) => {
   await addPhotos(page, ['square']);
   await inPanel(page, async () => {
     await page.getByTestId('format').selectOption('a4');
+    await openSection(page, 'save');
     await page.getByTestId('type-png').click();
     await page.getByTestId('dpi').selectOption('150');
   });
@@ -109,11 +112,11 @@ test('export settings are remembered', async ({ page }) => {
   await inPanel(page, async () => {
     await page.getByTestId('type-png').click();
     await page.getByTestId('dpi').selectOption('300');
-  });
+  }, 'save');
   await page.reload();
   await expect(page.locator('body[data-ready="true"]')).toBeAttached();
   await inPanel(page, async () => {
     await expect(page.getByTestId('type-png')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('dpi')).toHaveValue('300');
-  });
+  }, 'save');
 });

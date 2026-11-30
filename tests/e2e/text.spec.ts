@@ -71,14 +71,14 @@ test('the caption is in the exported file', async ({ page }) => {
   await page.getByTestId('text-done').click();
   await inPanel(page, async () => {
     await page.getByTestId('dpi').selectOption('100');
-  });
+  }, 'save');
 
   let data!: Buffer;
   await inPanel(page, async () => {
     await page.getByTestId('export').click();
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('filename-save').click()]);
     data = readFileSync((await download.path())!);
-  });
+  }, 'save');
   // Share of dark pixels in the middle band of the sheet, where the caption is.
   const dark = await page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
