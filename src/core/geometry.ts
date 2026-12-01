@@ -91,20 +91,26 @@ export type Corners = [number, number, number, number];
 
 const TOUCH_MM = 0.01;
 
+/** Radius of the frame's 4 inner corners (the corners of the photo area), capped to fit; 0 without a frame. */
+export function areaRadius(sheet: LayoutSheet & Pick<Sheet, 'radiusMm' | 'frameColor'>): number {
+  const frame = frameOf(sheet);
+  return frame ? cellRadius(frame.radiusMm, sheetArea(sheet)) : 0;
+}
+
 /**
- * Radii of the cell's corners: a corner touching the frame around on either side
- * takes the frame's radius, the others the edges' radius.
+ * Radii of the cell's corners. The whole collage is rounded like one photo:
+ * a corner lying on a corner of the photo area takes the frame's radius
+ * (only 4 such corners exist), every other corner the edges' radius.
  */
 export function cellCorners(sheet: LayoutSheet & Pick<Sheet, 'radiusMm' | 'frameColor'>, cell: Rect): Corners {
   const inner = cellRadius(sheet.radiusMm, cell);
-  const frame = frameOf(sheet);
-  if (!frame) return [inner, inner, inner, inner];
-  const outer = cellRadius(frame.radiusMm, cell);
+  if (!sheet.outerFrame) return [inner, inner, inner, inner];
+  const outer = cellRadius(areaRadius(sheet), cell);
   const area = sheetArea(sheet);
   const left = Math.abs(cell.x - area.x) < TOUCH_MM;
   const top = Math.abs(cell.y - area.y) < TOUCH_MM;
   const right = Math.abs(cell.x + cell.w - (area.x + area.w)) < TOUCH_MM;
   const bottom = Math.abs(cell.y + cell.h - (area.y + area.h)) < TOUCH_MM;
-  const pick = (a: boolean, b: boolean) => (a || b ? outer : inner);
+  const pick = (a: boolean, b: boolean) => (a && b ? outer : inner);
   return [pick(top, left), pick(top, right), pick(bottom, right), pick(bottom, left)];
 }

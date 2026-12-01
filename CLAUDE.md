@@ -42,7 +42,8 @@ src/core/          czysta logika (testy w tests/unit)
   geometry.ts      prostokąty pól/krawędzi w mm – WSPÓLNE dla podglądu i eksportu; sheetArea = obszar na zdjęcia
                    (przy outerFrame pomniejszony o grubość ramki z każdej strony) – używaj go zamiast 0,0,W,H;
                    frameOf(sheet) = rzeczywisty wygląd ramki dookoła (null bez niej), DEFAULT_OUTER;
-                   cellCorners = promienie 4 rogów zdjęcia: róg dotykający ramki (którymkolwiek bokiem) ma promień ramki.
+                   cellCorners = promienie 4 rogów zdjęcia: zaokrąglenie ramki dotyczy TYLKO 4 wewnętrznych rogów ramki (rogi
+                   obszaru zdjęć – kolaż zaokrąglony jak jedno zdjęcie, areaRadius); wszystkie inne rogi mają promień krawędzi.
                    Rysowanie: arkusz w kolorze ramki, sheetArea w kolorze krawędzi, potem zdjęcia
   text.ts          napisy: FONTS, newTextBox, cleanText, layoutText (linie w mm – WSPÓLNE dla podglądu
                    i eksportu; pomiar przez Measure = canvas measureText), fontCss, moveText, snapAngle

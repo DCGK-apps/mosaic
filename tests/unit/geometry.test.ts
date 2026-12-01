@@ -83,18 +83,19 @@ describe('frame around', () => {
     expect(touching[0]!.x + touching[0]!.w).toBe(touching[1]!.x);
   });
 
-  it('corners touching the frame take its radius, the others the edges radius', () => {
+  it('only the 4 corners of the collage take the frame radius, the others the edges radius', () => {
     const framed = { ...edges, outerFrame: true, outer: own };
     const tree = split('r', 'H', 0.5, split('t', 'V', 0.5, leaf('a'), leaf('b')), leaf('c'));
     const { cells } = computeLayout(tree, framed);
+    // Only the 4 corners of the whole collage take the frame's radius, like one photo.
     expect(cells.map((c) => cellCorners(framed, c))).toEqual([
-      [12, 12, 3, 12], // top-left photo: only its corner at the middle is inside
-      [12, 12, 12, 3], // top-right
-      [12, 12, 12, 12], // the bottom photo spans the width: all corners touch the frame
+      [12, 3, 3, 3], // top-left photo
+      [3, 12, 3, 3], // top-right
+      [3, 3, 12, 12], // the bottom photo spans the width: both bottom corners
     ]);
     // Without the frame, every corner uses the edges radius.
     expect(cellCorners(edges, cells[0]!)).toEqual([3, 3, 3, 3]);
     // The radius is capped at half the shorter side.
-    expect(cellCorners({ ...framed, outer: { ...own, radiusMm: 99 } }, cells[2]!)[0]).toBe(cells[2]!.h / 2);
+    expect(cellCorners({ ...framed, outer: { ...own, radiusMm: 99 } }, cells[2]!)[3]).toBe(cells[2]!.h / 2);
   });
 });

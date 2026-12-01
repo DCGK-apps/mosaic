@@ -1,5 +1,5 @@
 import { imageRect } from './crop';
-import { cellCorners, computeLayout, frameOf, sheetArea } from './geometry';
+import { areaRadius, cellCorners, computeLayout, frameOf, sheetArea } from './geometry';
 import { fontCss, layoutText, REF_PX, SHADOW, type Measure, type TextBox } from './text';
 import type { Node, Photo, Sheet } from './types';
 
@@ -103,10 +103,17 @@ export function drawMosaic(
   ctx.fillStyle = frame?.color ?? doc.sheet.frameColor;
   ctx.fillRect(0, 0, doc.sheet.widthMm * s, doc.sheet.heightMm * s);
   if (frame && frame.color !== doc.sheet.frameColor) {
-    // The edges' colour fills the part inside the frame; the photos cover the rest of it.
+    // The edges' colour fills the part inside the frame (with the frame's rounded inner corners); the photos cover the rest of it.
     const area = sheetArea(doc.sheet);
+    const radius = areaRadius(doc.sheet) * s;
+    ctx.save();
+    ctx.beginPath();
+    if (radius > 0 && typeof ctx.roundRect === 'function') ctx.roundRect(area.x * s, area.y * s, area.w * s, area.h * s, radius);
+    else ctx.rect(area.x * s, area.y * s, area.w * s, area.h * s);
+    ctx.clip();
     ctx.fillStyle = doc.sheet.frameColor;
     ctx.fillRect(area.x * s, area.y * s, area.w * s, area.h * s);
+    ctx.restore();
   }
   const photos = new Map(doc.photos.map((p) => [p.id, p]));
   for (const cell of computeLayout(doc.tree, doc.sheet).cells) {
