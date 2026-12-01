@@ -42,6 +42,17 @@ describe('restoreDoc', () => {
   it('keeps the frame around the collage', () => {
     const doc = docReducer(sample(), { type: 'setSheet', patch: { outerFrame: true } });
     expect(restoreDoc(JSON.parse(JSON.stringify(toSaved(doc))), () => true)!.sheet.outerFrame).toBe(true);
+    // Older saves have no own frame settings: the frame stays the same as the edges.
+    expect(restoreDoc(JSON.parse(JSON.stringify(toSaved(doc))), () => true)!.sheet.outer).toBeUndefined();
+  });
+
+  it('keeps the own look of the frame around and repairs broken values', () => {
+    const outer = { widthMm: 12, color: '#123456', radiusMm: 4, sameWidth: false, sameColor: true, sameRadius: false };
+    const doc = docReducer(sample(), { type: 'setSheet', patch: { outerFrame: true, outer } });
+    expect(restoreDoc(JSON.parse(JSON.stringify(toSaved(doc))), () => true)!.sheet.outer).toEqual(outer);
+    const saved = JSON.parse(JSON.stringify(toSaved(doc)));
+    saved.doc.sheet.outer = { widthMm: 'x', color: 5, sameWidth: false };
+    expect(restoreDoc(saved, () => true)!.sheet.outer).toMatchObject({ widthMm: 5, color: '#ffffff', sameWidth: false, sameColor: true });
   });
 });
 

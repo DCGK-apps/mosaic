@@ -1,5 +1,5 @@
 import { imageRect } from './crop';
-import { cellRadius, computeLayout } from './geometry';
+import { cellCorners, computeLayout, frameOf, sheetArea } from './geometry';
 import { fontCss, layoutText, REF_PX, SHADOW, type Measure, type TextBox } from './text';
 import type { Node, Photo, Sheet } from './types';
 
@@ -99,8 +99,15 @@ export function drawMosaic(
   pxPerMm: number,
 ): void {
   const s = pxPerMm;
-  ctx.fillStyle = doc.sheet.frameColor;
+  const frame = frameOf(doc.sheet);
+  ctx.fillStyle = frame?.color ?? doc.sheet.frameColor;
   ctx.fillRect(0, 0, doc.sheet.widthMm * s, doc.sheet.heightMm * s);
+  if (frame && frame.color !== doc.sheet.frameColor) {
+    // The edges' colour fills the part inside the frame; the photos cover the rest of it.
+    const area = sheetArea(doc.sheet);
+    ctx.fillStyle = doc.sheet.frameColor;
+    ctx.fillRect(area.x * s, area.y * s, area.w * s, area.h * s);
+  }
   const photos = new Map(doc.photos.map((p) => [p.id, p]));
   for (const cell of computeLayout(doc.tree, doc.sheet).cells) {
     const photo = photos.get(cell.photoId);
@@ -109,8 +116,8 @@ export function drawMosaic(
     const r = imageRect(photo, cell);
     ctx.save();
     ctx.beginPath();
-    const radius = cellRadius(doc.sheet.radiusMm, cell) * s;
-    if (radius > 0 && typeof ctx.roundRect === 'function') ctx.roundRect(cell.x * s, cell.y * s, cell.w * s, cell.h * s, radius);
+    const radii = cellCorners(doc.sheet, cell).map((v) => v * s);
+    if (radii.some((v) => v > 0) && typeof ctx.roundRect === 'function') ctx.roundRect(cell.x * s, cell.y * s, cell.w * s, cell.h * s, radii);
     else ctx.rect(cell.x * s, cell.y * s, cell.w * s, cell.h * s);
     ctx.clip();
     ctx.drawImage(img, r.x * s, r.y * s, r.w * s, r.h * s);

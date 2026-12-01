@@ -69,7 +69,35 @@ describe('drawMosaic', () => {
   it('uses rounded corners when set, and skips photos without an image', () => {
     const { ctx, calls } = recorder();
     drawMosaic(ctx, { tree, sheet: { ...sheet, radiusMm: 4 }, photos }, new Map([['a', {} as CanvasImageSource]]), 1);
-    expect(calls.filter((c) => c[0] === 'roundRect')).toEqual([['roundRect', 0, 0, 45, 50, 4]]);
+    expect(calls.filter((c) => c[0] === 'roundRect')).toEqual([['roundRect', 0, 0, 45, 50, [4, 4, 4, 4]]]);
     expect(calls.filter((c) => c[0] === 'drawImage')).toHaveLength(1);
+  });
+
+  it('a frame around in its own colour: the sheet in the frame colour, the inside in the edges colour', () => {
+    const { ctx, calls } = recorder();
+    const framed: Sheet = {
+      ...sheet,
+      radiusMm: 2,
+      outerFrame: true,
+      outer: { widthMm: 5, color: '#0000ff', radiusMm: 8, sameWidth: false, sameColor: false, sameRadius: false },
+    };
+    drawMosaic(ctx, { tree, sheet: framed, photos }, images, 1);
+    expect(calls.slice(0, 4)).toEqual([
+      ['set fillStyle', '#0000ff'],
+      ['fillRect', 0, 0, 100, 50],
+      ['set fillStyle', '#ff0000'],
+      ['fillRect', 5, 5, 90, 40],
+    ]);
+    // In a single row every corner touches the frame (above or below), so all take its radius.
+    expect(calls.filter((c) => c[0] === 'roundRect')).toEqual([
+      ['roundRect', 5, 5, 40, 40, [8, 8, 8, 8]],
+      ['roundRect', 55, 5, 40, 40, [8, 8, 8, 8]],
+    ]);
+  });
+
+  it('a frame the same colour as the edges is one fill', () => {
+    const { ctx, calls } = recorder();
+    drawMosaic(ctx, { tree, sheet: { ...sheet, outerFrame: true }, photos }, images, 1);
+    expect(calls.filter((c) => c[0] === 'fillRect')).toEqual([['fillRect', 0, 0, 100, 50]]);
   });
 });

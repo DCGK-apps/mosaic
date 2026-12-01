@@ -1,8 +1,8 @@
 import { DEFAULT_CROP } from '../core/crop';
-import { DEFAULT_SHEET, docReducer, emptyDoc } from '../core/doc';
+import { cleanOuter, DEFAULT_SHEET, docReducer, emptyDoc } from '../core/doc';
 import { cleanText, FONTS, type FontId, type TextBox } from '../core/text';
 import { removePhoto } from '../core/tree';
-import type { Crop, Doc, LayoutMode, Node, Photo, Sheet } from '../core/types';
+import type { Crop, Doc, LayoutMode, Node, OuterFrame, Photo, Sheet } from '../core/types';
 
 export const SAVE_VERSION = 1;
 
@@ -53,6 +53,7 @@ function parseSheet(v: unknown): Sheet {
     radiusMm: num(s.radiusMm, DEFAULT_SHEET.radiusMm),
     outerFrame: s.outerFrame === true,
     frameColor: typeof s.frameColor === 'string' && /^#[0-9a-f]{6}$/i.test(s.frameColor) ? s.frameColor : DEFAULT_SHEET.frameColor,
+    ...(isObj(s.outer) ? { outer: cleanOuter(s.outer as Partial<OuterFrame>) } : {}),
   };
 }
 

@@ -93,6 +93,52 @@ test('"Ramka dookoła" (off by default) puts the frame around the whole collage,
   expect(near(px[4]!, [0, 255, 0]), `photo: ${px[4]}`).toBe(false);
 });
 
+test('the frame around has its own width and colour, hidden until it is switched on', async ({ page }) => {
+  await openApp(page);
+  await addPhotos(page, ['landscape', 'square']);
+  await inPanel(page, async () => {
+    await expect(page.getByTestId('outer-frame-options')).toHaveCount(0);
+    await page.getByTestId('mode-cols').click();
+    await page.getByTestId('gap').fill('10');
+    await page.getByTestId('frame-color').fill('#00ff00');
+    await page.getByTestId('outer-frame').check();
+    // By default everything follows the edges.
+    for (const id of ['frame-same-width', 'frame-same-color', 'frame-same-radius']) await expect(page.getByTestId(id)).toBeChecked();
+    await expect(page.getByTestId('frame-width')).toHaveCount(0);
+    await page.getByTestId('frame-same-width').uncheck();
+    // Unlinked, it starts from the edges' value, so nothing jumps.
+    await expect(page.getByTestId('frame-width')).toHaveValue('10');
+    await page.getByTestId('frame-width').fill('30');
+    await page.getByTestId('frame-same-color').uncheck();
+    await page.getByTestId('frame-outer-color').fill('#0000ff');
+    await openSection(page, 'save');
+    await page.getByTestId('dpi').selectOption('100');
+  });
+  const sheet = (await page.getByTestId('sheet').boundingBox())!;
+  const first = (await cells(page).first().boundingBox())!;
+  expect(first.x - sheet.x).toBeCloseTo((30 * sheet.width) / 504, 0);
+  expect((await getDoc(page)).sheet.outer).toMatchObject({ widthMm: 30, color: '#0000ff', sameWidth: false, sameColor: false, sameRadius: true });
+
+  // 30 mm at 100 DPI ≈ 118 px of blue frame; the 10 mm edge between the photos stays green.
+  const file = await exportFile(page);
+  const mid = Math.round(((first.x + first.width - sheet.x) / sheet.width) * 1984 + 20);
+  const { px } = await pixels(page, file.data, 'image/jpeg', [
+    [50, 1000],
+    [1000, 50],
+    [mid, 1000],
+  ]);
+  expect(near(px[0]!, [0, 0, 255]), `frame: ${px[0]}`).toBe(true);
+  expect(near(px[1]!, [0, 0, 255]), `frame: ${px[1]}`).toBe(true);
+  expect(near(px[2]!, [0, 255, 0]), `edge: ${px[2]}`).toBe(true);
+
+  // Back to "same as the edges": the frame is green and 10 mm again.
+  await inPanel(page, async () => {
+    await page.getByTestId('frame-same-width').check();
+    await page.getByTestId('frame-same-color').check();
+  });
+  expect((await cells(page).first().boundingBox())!.x - sheet.x).toBeCloseTo((10 * sheet.width) / 504, 0);
+});
+
 test('PNG export with the chosen resolution', async ({ page }) => {
   await openApp(page);
   await addPhotos(page, ['square']);
