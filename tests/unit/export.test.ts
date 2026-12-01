@@ -82,16 +82,17 @@ describe('drawMosaic', () => {
       outer: { widthMm: 5, color: '#0000ff', radiusMm: 8, sameWidth: false, sameColor: false, sameRadius: false },
     };
     drawMosaic(ctx, { tree, sheet: framed, photos }, images, 1);
-    expect(calls.slice(0, 4)).toEqual([
+    expect(calls.filter((c) => c[0] === 'fillRect' || c[0] === 'set fillStyle').slice(0, 4)).toEqual([
       ['set fillStyle', '#0000ff'],
       ['fillRect', 0, 0, 100, 50],
       ['set fillStyle', '#ff0000'],
       ['fillRect', 5, 5, 90, 40],
     ]);
-    // In a single row every corner touches the frame (above or below), so all take its radius.
+    // The area inside the frame and the 4 corners of the collage take the frame radius; inner corners keep 2 mm.
     expect(calls.filter((c) => c[0] === 'roundRect')).toEqual([
-      ['roundRect', 5, 5, 40, 40, [8, 8, 8, 8]],
-      ['roundRect', 55, 5, 40, 40, [8, 8, 8, 8]],
+      ['roundRect', 5, 5, 90, 40, 8],
+      ['roundRect', 5, 5, 40, 40, [8, 2, 2, 8]],
+      ['roundRect', 55, 5, 40, 40, [2, 8, 8, 2]],
     ]);
   });
 

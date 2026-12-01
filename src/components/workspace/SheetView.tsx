@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { currentTree } from '../../core/doc';
 import { junctions } from '../../core/edges';
-import { cellCorners, computeLayout, frameOf, sheetArea } from '../../core/geometry';
+import { areaRadius, cellCorners, computeLayout, frameOf, sheetArea } from '../../core/geometry';
 import { layoutText, type TextBox } from '../../core/text';
 import type { Crop } from '../../core/types';
 import { loadFonts, useTextMeasure } from '../../fonts';
@@ -117,7 +117,7 @@ export function SheetView({ mosaic, width, height, tool, selectedText, onSelectT
         <div
           data-testid="sheet-area"
           className="pointer-events-none absolute"
-          style={{ left: area.x * scale, top: area.y * scale, width: area.w * scale, height: area.h * scale, backgroundColor: sheet.frameColor }}
+          style={{ left: area.x * scale, top: area.y * scale, width: area.w * scale, height: area.h * scale, borderRadius: areaRadius(sheet) * scale, backgroundColor: sheet.frameColor }}
         />
       )}
       {layout.cells.map((cell) => {

@@ -131,6 +131,21 @@ test('the frame around has its own width and colour, hidden until it is switched
   expect(near(px[1]!, [0, 0, 255]), `frame: ${px[1]}`).toBe(true);
   expect(near(px[2]!, [0, 255, 0]), `edge: ${px[2]}`).toBe(true);
 
+  // Frame radius rounds only the 4 inner corners of the frame: 2 mm inside the corner of the photo area is
+  // still frame with a 40 mm radius, while the middle of the top side is a photo right at the frame.
+  await inPanel(page, async () => {
+    await page.getByTestId('frame-same-radius').uncheck();
+    await page.getByTestId('frame-radius').fill('40');
+  });
+  const rounded = await exportFile(page);
+  const inside = Math.round((30 + 2) * (100 / 25.4));
+  const top = await pixels(page, rounded.data, 'image/jpeg', [
+    [inside, inside],
+    [500, inside],
+  ]);
+  expect(near(top.px[0]!, [0, 0, 255]), `rounded corner: ${top.px[0]}`).toBe(true);
+  expect(near(top.px[1]!, [0, 0, 255]), `photo: ${top.px[1]}`).toBe(false);
+
   // Back to "same as the edges": the frame is green and 10 mm again.
   await inPanel(page, async () => {
     await page.getByTestId('frame-same-width').check();

@@ -166,7 +166,7 @@ export function StyleSection({ sheet, onSheet, onEnd }: Props) {
             {!outer.sameRadius && (
               <>
                 <Slider label="" value={outer.radiusMm} max={MAX_RADIUS_MM} testId="frame-radius" onChange={(v) => setOuter({ radiusMm: v }, true)} onEnd={onEnd} />
-                <p className="text-[10px] leading-tight text-slate-400">Rogi zdjęć przy ramce</p>
+                <p className="text-[10px] leading-tight text-slate-400">4 wewnętrzne rogi ramki</p>
               </>
             )}
           </div>

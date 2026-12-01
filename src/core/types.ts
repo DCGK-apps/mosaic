@@ -53,7 +53,7 @@ export interface Sheet {
   heightMm: number;
   /** Edges: the gap between photos, in millimetres of the printed sheet. */
   gapMm: number;
-  /** Corner radius of the photos, in millimetres (corners touching the outer frame use the frame's own). */
+  /** Corner radius of the photos, in millimetres (the 4 corners of the collage use the frame's own). */
   radiusMm: number;
   /** Colour of the edges between photos. */
   frameColor: string;
@@ -70,7 +70,7 @@ export interface Sheet {
 export interface OuterFrame {
   widthMm: number;
   color: string;
-  /** Radius of the photo corners that touch the frame. */
+  /** Radius of the frame's 4 inner corners (the collage rounded like one photo). */
   radiusMm: number;
   sameWidth: boolean;
   sameColor: boolean;
