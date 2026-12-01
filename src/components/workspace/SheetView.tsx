@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { currentTree } from '../../core/doc';
 import { junctions } from '../../core/edges';
-import { computeLayout } from '../../core/geometry';
+import { cellCorners, computeLayout, frameOf, sheetArea } from '../../core/geometry';
 import { layoutText, type TextBox } from '../../core/text';
 import type { Crop } from '../../core/types';
 import { loadFonts, useTextMeasure } from '../../fonts';
@@ -43,6 +43,8 @@ export function SheetView({ mosaic, width, height, tool, selectedText, onSelectT
   const scale = Math.max(0, Math.min(width / sheet.widthMm, height / sheet.heightMm));
   const tree = currentTree(doc);
   const layout = useMemo(() => computeLayout(tree, sheet), [tree, sheet]);
+  const frame = frameOf(sheet);
+  const area = sheetArea(sheet);
   const photos = useMemo(() => new Map(doc.photos.map((p) => [p.id, p])), [doc.photos]);
   const [active, setActive] = useState<string | null>(null);
   const texts = useMemo(() => doc.texts ?? [], [doc.texts]);
@@ -104,12 +106,20 @@ export function SheetView({ mosaic, width, height, tool, selectedText, onSelectT
       ref={sheetRef}
       data-testid="sheet"
       className="relative shadow-2xl"
-      style={{ width: sheet.widthMm * scale, height: sheet.heightMm * scale, backgroundColor: sheet.frameColor }}
+      style={{ width: sheet.widthMm * scale, height: sheet.heightMm * scale, backgroundColor: frame?.color ?? sheet.frameColor }}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) setActive(null);
         if (!(e.target as HTMLElement).closest('[data-testid=text-box],[data-testid=text-frame]')) onSelectText(null);
       }}
     >
+      {frame && frame.color !== sheet.frameColor && (
+        // The edges' colour inside the frame around (the same order as drawMosaic).
+        <div
+          data-testid="sheet-area"
+          className="pointer-events-none absolute"
+          style={{ left: area.x * scale, top: area.y * scale, width: area.w * scale, height: area.h * scale, backgroundColor: sheet.frameColor }}
+        />
+      )}
       {layout.cells.map((cell) => {
         const photo = photos.get(cell.photoId);
         if (!photo) return null;
@@ -120,7 +130,7 @@ export function SheetView({ mosaic, width, height, tool, selectedText, onSelectT
             photo={photo}
             url={urlOf(photo.id)}
             scale={scale}
-            radiusMm={sheet.radiusMm}
+            corners={cellCorners(sheet, cell)}
             tool={tool}
             active={active === cell.leafId}
             dragging={drag?.from === cell.leafId}

@@ -1,7 +1,7 @@
 import { ArrowLeftRight, Minus, Move, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { imageRect, panCrop, setZoom, ZOOM_STEP } from '../../core/crop';
-import { cellRadius, type CellBox } from '../../core/geometry';
+import type { CellBox, Corners } from '../../core/geometry';
 import type { Crop, Photo } from '../../core/types';
 import { cx } from '../cx';
 import type { Tool } from './ToolSwitch';
@@ -15,7 +15,8 @@ export interface CellProps {
   url: string | undefined;
   /** Screen pixels per millimetre. */
   scale: number;
-  radiusMm: number;
+  /** Corner radii in mm (top-left, top-right, bottom-right, bottom-left). */
+  corners: Corners;
   tool: Tool;
   /** Tapped on a touch screen – shows the controls that otherwise appear on hover. */
   active: boolean;
@@ -137,7 +138,7 @@ export function Cell(props: CellProps) {
         top: cell.y * scale,
         width: cell.w * scale,
         height: cell.h * scale,
-        borderRadius: cellRadius(props.radiusMm, cell) * scale,
+        borderRadius: props.corners.map((v) => `${v * scale}px`).join(' '),
         opacity: props.dragging ? 0.4 : 1,
       }}
       className={cx(

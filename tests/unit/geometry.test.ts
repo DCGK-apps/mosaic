@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellRadius, computeLayout, sheetArea } from '../../src/core/geometry';
+import { cellCorners, cellRadius, computeLayout, DEFAULT_OUTER, frameOf, sheetArea } from '../../src/core/geometry';
 import { leaf, split } from './helpers';
 
 const sheet = { widthMm: 210, heightMm: 100, gapMm: 10 };
@@ -55,5 +55,46 @@ describe('computeLayout', () => {
     expect(cellRadius(5, { x: 0, y: 0, w: 100, h: 50 })).toBe(5);
     expect(cellRadius(40, { x: 0, y: 0, w: 100, h: 50 })).toBe(25);
     expect(cellRadius(-1, { x: 0, y: 0, w: 100, h: 50 })).toBe(0);
+  });
+});
+
+describe('frame around', () => {
+  const edges = { widthMm: 210, heightMm: 100, gapMm: 10, radiusMm: 3, frameColor: '#ffffff' };
+  const own = { widthMm: 20, color: '#000000', radiusMm: 12, sameWidth: false, sameColor: false, sameRadius: false };
+
+  it('takes every value from the edges by default (also in saves without its own settings)', () => {
+    expect(frameOf(edges)).toBeNull();
+    expect(frameOf({ ...edges, outerFrame: true })).toEqual({ widthMm: 10, color: '#ffffff', radiusMm: 3 });
+    expect(frameOf({ ...edges, outerFrame: true, outer: DEFAULT_OUTER })).toEqual({ widthMm: 10, color: '#ffffff', radiusMm: 3 });
+    expect(frameOf({ ...edges, outerFrame: true, outer: own })).toEqual({ widthMm: 20, color: '#000000', radiusMm: 12 });
+    expect(frameOf({ ...edges, outerFrame: true, outer: { ...own, sameColor: true } })!.color).toBe('#ffffff');
+  });
+
+  it('its own width sets the space for the photos; the edges between them stay as they are', () => {
+    const framed = { ...edges, outerFrame: true, outer: own };
+    expect(sheetArea(framed)).toEqual({ x: 20, y: 20, w: 170, h: 60 });
+    const { cells } = computeLayout(split('s', 'V', 0.5, leaf('a'), leaf('b')), framed);
+    expect(cells.map(({ x, w }) => [x, w])).toEqual([
+      [20, 80],
+      [110, 80],
+    ]);
+    // Edges of 0 mm with a frame: photos touch each other inside the frame.
+    const touching = computeLayout(split('s', 'V', 0.5, leaf('a'), leaf('b')), { ...framed, gapMm: 0 }).cells;
+    expect(touching[0]!.x + touching[0]!.w).toBe(touching[1]!.x);
+  });
+
+  it('corners touching the frame take its radius, the others the edges radius', () => {
+    const framed = { ...edges, outerFrame: true, outer: own };
+    const tree = split('r', 'H', 0.5, split('t', 'V', 0.5, leaf('a'), leaf('b')), leaf('c'));
+    const { cells } = computeLayout(tree, framed);
+    expect(cells.map((c) => cellCorners(framed, c))).toEqual([
+      [12, 12, 3, 12], // top-left photo: only its corner at the middle is inside
+      [12, 12, 12, 3], // top-right
+      [12, 12, 12, 12], // the bottom photo spans the width: all corners touch the frame
+    ]);
+    // Without the frame, every corner uses the edges radius.
+    expect(cellCorners(edges, cells[0]!)).toEqual([3, 3, 3, 3]);
+    // The radius is capped at half the shorter side.
+    expect(cellCorners({ ...framed, outer: { ...own, radiusMm: 99 } }, cells[2]!)[0]).toBe(cells[2]!.h / 2);
   });
 });

@@ -5,11 +5,29 @@ import { cleanText, type TextBox } from './text';
 import { moveEdge } from './edges';
 import { isolateSegment, joinLine } from './restructure';
 import { leaves, removePhoto, setFrac, swapLeaves } from './tree';
-import type { Crop, Doc, LayoutMode, Node, Photo, Sheet } from './types';
+import { DEFAULT_OUTER } from './geometry';
+import type { Crop, Doc, LayoutMode, Node, OuterFrame, Photo, Sheet } from './types';
 
 export const DEFAULT_SHEET: Sheet = { widthMm: 504, heightMm: 506, gapMm: 5, radiusMm: 0, frameColor: '#ffffff', outerFrame: false };
 export const MAX_GAP_MM = 30;
 export const MAX_RADIUS_MM = 50;
+/** The frame around can be wider than the edges (a passe-partout). */
+export const MAX_FRAME_MM = 60;
+
+const clampTo = (max: number, v: unknown, fallback: number) => Math.min(max, Math.max(0, typeof v === 'number' && Number.isFinite(v) ? v : fallback));
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+/** A valid frame-around style; missing or broken values fall back to "same as the edges". */
+export function cleanOuter(o: Partial<OuterFrame> | undefined): OuterFrame {
+  return {
+    widthMm: clampTo(MAX_FRAME_MM, o?.widthMm, DEFAULT_OUTER.widthMm),
+    color: typeof o?.color === 'string' && COLOR.test(o.color) ? o.color : DEFAULT_OUTER.color,
+    radiusMm: clampTo(MAX_RADIUS_MM, o?.radiusMm, DEFAULT_OUTER.radiusMm),
+    sameWidth: o?.sameWidth !== false,
+    sameColor: o?.sameColor !== false,
+    sameRadius: o?.sameRadius !== false,
+  };
+}
 export const AUTO_HISTORY_LIMIT = 50;
 
 export function emptyDoc(): Doc {
@@ -172,6 +190,11 @@ export function docReducer(doc: Doc, action: DocAction): Doc {
       sheet.gapMm = Math.min(MAX_GAP_MM, Math.max(0, sheet.gapMm || 0));
       sheet.radiusMm = Math.min(MAX_RADIUS_MM, Math.max(0, sheet.radiusMm || 0));
       sheet.outerFrame = sheet.outerFrame === true;
+      if (sheet.outer) {
+        const outer = cleanOuter(sheet.outer);
+        const old = doc.sheet.outer;
+        sheet.outer = old && (Object.keys(outer) as (keyof OuterFrame)[]).every((k) => outer[k] === old[k]) ? old : outer;
+      }
       const same = (Object.keys(sheet) as (keyof Sheet)[]).every((k) => sheet[k] === doc.sheet[k]);
       return same ? doc : { ...doc, sheet };
     }

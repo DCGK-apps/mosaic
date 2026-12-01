@@ -51,14 +51,30 @@ export interface Photo {
 export interface Sheet {
   widthMm: number;
   heightMm: number;
-  /** Frame between photos, in millimetres of the printed sheet. */
+  /** Edges: the gap between photos, in millimetres of the printed sheet. */
   gapMm: number;
-  /** Corner radius of every photo, in millimetres. */
+  /** Corner radius of the photos, in millimetres (corners touching the outer frame use the frame's own). */
   radiusMm: number;
-  /** Colour of the frame (the sheet background). */
+  /** Colour of the edges between photos. */
   frameColor: string;
-  /** The frame also runs around the whole collage (gapMm wide); without it photos reach the sheet's edges. */
+  /** A frame runs around the whole collage; without it photos reach the sheet's edges. */
   outerFrame?: boolean;
+  /** Look of the frame around; missing in older saves = everything the same as the edges. */
+  outer?: OuterFrame;
+}
+
+/**
+ * The frame around the collage. Each value has a "same as the edges" switch;
+ * turning it off starts the own value from the edges' current one.
+ */
+export interface OuterFrame {
+  widthMm: number;
+  color: string;
+  /** Radius of the photo corners that touch the frame. */
+  radiusMm: number;
+  sameWidth: boolean;
+  sameColor: boolean;
+  sameRadius: boolean;
 }
 
 export type LayoutMode = 'auto' | 'grid' | 'central' | 'rows' | 'cols';

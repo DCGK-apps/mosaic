@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentTree, docReducer, emptyDoc, MAX_GAP_MM, type DocAction } from '../../src/core/doc';
+import { currentTree, docReducer, emptyDoc, MAX_FRAME_MM, MAX_GAP_MM, type DocAction } from '../../src/core/doc';
 import { leaves, splits } from '../../src/core/tree';
 import type { Doc } from '../../src/core/types';
 import { leaf, photo, split as splitNode } from './helpers';
@@ -105,5 +105,13 @@ describe('docReducer', () => {
     const rotated = run({ ...emptyDoc(), sheet: { ...emptyDoc().sheet, widthMm: 210, heightMm: 297 } }, { type: 'rotateSheet' });
     expect(rotated.sheet).toMatchObject({ widthMm: 297, heightMm: 210 });
     expect(run(doc, { type: 'setSheet', patch: { gapMm: MAX_GAP_MM } })).toBe(doc);
+  });
+
+  it('the frame around is kept in range, and setting the same values changes nothing', () => {
+    const outer = { widthMm: 999, color: 'red', radiusMm: -1, sameWidth: false, sameColor: false, sameRadius: false };
+    const doc = run(emptyDoc(), { type: 'setSheet', patch: { outerFrame: true, outer } });
+    expect(doc.sheet.outer).toEqual({ ...outer, widthMm: MAX_FRAME_MM, color: '#ffffff', radiusMm: 0 });
+    expect(run(doc, { type: 'setSheet', patch: { outer: { ...doc.sheet.outer! } } })).toBe(doc);
+    expect(run(doc, { type: 'setSheet', patch: { outer: { ...doc.sheet.outer!, widthMm: 8 } } }).sheet.outer!.widthMm).toBe(8);
   });
 });
