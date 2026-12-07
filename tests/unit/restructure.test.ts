@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeLayout } from '../../src/core/geometry';
-import { isolateSegment, joinLine } from '../../src/core/restructure';
+import { flipEdge, isolateSegment, joinLine } from '../../src/core/restructure';
 import { setFrac } from '../../src/core/tree';
 import type { Node } from '../../src/core/types';
 import { leaf, split } from './helpers';
@@ -156,5 +156,35 @@ describe('isolateSegment', () => {
     const moved = rects(setFrac(joined, 'm1', 0.2));
     const before = rects(grid);
     for (const p of ['t', 'm', 'b']) expect(moved[`${p}a`]![2]).toBeLessThan(before[`${p}a`]![2]!);
+  });
+});
+
+describe('flipEdge', () => {
+  it('turns an edge that is not crossed around, keeping its position', () => {
+    const t = split('s', 'V', 0.3, leaf('a'), split('t', 'H', 0.5, leaf('b'), leaf('c')));
+    const next = flipEdge(t, sheet, 's', { x: 90, y: 100 });
+    expect(next).toMatchObject({ id: 's', dir: 'H', frac: 0.3 });
+    expect((next as typeof t).b).toBe(t.b);
+    // Turning it again brings the picture back.
+    expectSamePicture(t, flipEdge(next, sheet, 's', { x: 150, y: 60 }));
+  });
+
+  it('turns only the clicked part of a crossed edge: the photos on the other side stay', () => {
+    const before = rects(cross);
+    const h = divider(cross, 'rows');
+    const next = flipEdge(cross, sheet, 'rows', { x: 20, y: h.y + 3 });
+    const after = rects(next);
+    // Left: a and c now side by side, in the old left column.
+    expect(after.a![1]).toBeCloseTo(after.c![1]!, 9);
+    expect(after.a![0]).toBeLessThan(after.c![0]!);
+    expect(after.a![0]).toBeCloseTo(0, 9);
+    expect(after.c![0] + after.c![2]).toBeCloseTo(before.a![0] + before.a![2], 9);
+    // Right column untouched.
+    expectClose(after.b, before.b);
+    expectClose(after.d, before.d);
+  });
+
+  it('leaves the tree alone for an unknown edge', () => {
+    expect(flipEdge(cross, sheet, 'missing', { x: 0, y: 0 })).toBe(cross);
   });
 });

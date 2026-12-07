@@ -13,6 +13,9 @@ const SNAP_PX = 6;
 const DIRECTION_SLOP_PX = 4;
 /** Movement below this is still a click. */
 const MOVE_SLOP_PX = 2;
+/** Two clicks (taps) on an edge within this time and distance turn it around. */
+const DOUBLE_TAP_MS = 400;
+const DOUBLE_TAP_PX = 12;
 
 interface Params {
   tree: Node | null;
@@ -47,9 +50,16 @@ export function useEdgeDrag(params: Params): {
     latest.current = params;
   });
   const [active, setActive] = useState<string | null>(null);
+  /** The last click on an edge that did not move it – for the double click. */
+  const lastTap = useRef<{ splitId: string; time: number; x: number; y: number } | null>(null);
 
   /** `pick` chooses the edge once the direction of the movement is known (null: not yet). */
-  const start = useCallback((e: ReactPointerEvent, pick: (dir: Dir | null, at: { x: number; y: number }) => string | null, mode: 'part' | 'line') => {
+  const start = useCallback((
+    e: ReactPointerEvent,
+    pick: (dir: Dir | null, at: { x: number; y: number }) => string | null,
+    mode: 'part' | 'line',
+    onClick?: (ev: PointerEvent, at: { x: number; y: number }) => void,
+  ) => {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -102,13 +112,26 @@ export function useEdgeDrag(params: Params): {
       window.removeEventListener('pointercancel', finish);
       setActive(null);
       latest.current.endGesture();
+      // Pointer events, not dblclick: dblclick does not fire for touch everywhere.
+      if (!drag && ev.type === 'pointerup' && Math.hypot(ev.clientX - origin.x, ev.clientY - origin.y) < DIRECTION_SLOP_PX) onClick?.(ev, at);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', finish);
     window.addEventListener('pointercancel', finish);
   }, []);
 
-  const onGrabEdge = useCallback((splitId: string, e: ReactPointerEvent) => start(e, () => splitId, 'part'), [start]);
+  const onGrabEdge = useCallback(
+    (splitId: string, e: ReactPointerEvent) =>
+      start(e, () => splitId, 'part', (ev, at) => {
+        const prev = lastTap.current;
+        const now = ev.timeStamp;
+        if (prev && prev.splitId === splitId && now - prev.time < DOUBLE_TAP_MS && Math.hypot(ev.clientX - prev.x, ev.clientY - prev.y) < DOUBLE_TAP_PX) {
+          lastTap.current = null;
+          latest.current.act({ type: 'flipEdge', splitId, x: at.x, y: at.y });
+        } else lastTap.current = { splitId, time: now, x: ev.clientX, y: ev.clientY };
+      }),
+    [start],
+  );
   const onGrabJunction = useCallback(
     (j: Junction, e: ReactPointerEvent) => start(e, (dir) => (dir === 'V' ? j.vertical[0] : dir === 'H' ? j.horizontal[0] : null) ?? null, 'line'),
     [start],

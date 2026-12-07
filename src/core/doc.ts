@@ -3,7 +3,7 @@ import { autoLayout, fixedLayout } from './layouts';
 import { createRng } from './random';
 import { cleanText, type TextBox } from './text';
 import { moveEdge } from './edges';
-import { isolateSegment, joinLine } from './restructure';
+import { flipEdge, isolateSegment, joinLine } from './restructure';
 import { leaves, removePhoto, setFrac, swapLeaves } from './tree';
 import { DEFAULT_OUTER } from './geometry';
 import type { Crop, Doc, LayoutMode, Node, OuterFrame, Photo, Sheet } from './types';
@@ -54,6 +54,8 @@ export type DocAction =
   | { type: 'isolate'; splitId: string; x: number; y: number }
   /** Same picture, but the edge and the parts in line with it become one divider – the whole line. */
   | { type: 'joinLine'; splitId: string }
+  /** Double click on an edge: the part under (x, y) mm turns from vertical to horizontal or back. */
+  | { type: 'flipEdge'; splitId: string; x: number; y: number }
   | { type: 'swap'; leafA: string; leafB: string }
   | { type: 'setCrop'; photoId: string; crop: Crop }
   | { type: 'setSheet'; patch: Partial<Sheet> }
@@ -162,6 +164,13 @@ export function docReducer(doc: Doc, action: DocAction): Doc {
       const tree = currentTree(doc);
       if (!tree) return doc;
       const next = joinLine(tree, doc.sheet, action.splitId);
+      return next === tree ? doc : withTree(doc, next);
+    }
+
+    case 'flipEdge': {
+      const tree = currentTree(doc);
+      if (!tree) return doc;
+      const next = flipEdge(tree, doc.sheet, action.splitId, { x: action.x, y: action.y });
       return next === tree ? doc : withTree(doc, next);
     }
 

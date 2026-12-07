@@ -37,6 +37,7 @@ export function Divider({ divider: d, scale, active, shown, onGrab }: Props) {
       data-split-id={d.splitId}
       data-dir={d.dir}
       data-active={active || undefined}
+      title="Przeciągnij, aby przesunąć. Dwuklik: pionowa ↔ pozioma"
       style={style}
       className={cx('group absolute z-10 flex touch-none items-center justify-center', vertical ? 'cursor-col-resize' : 'cursor-row-resize')}
       onPointerDown={(e) => onGrab(d.splitId, e)}
