@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { beginEdgeDrag, cellEdge, dragFrac, type EdgeDrag, type Junction } from '../../core/edges';
+import { beginEdgeDrag, cellEdge, dragFrac, nearestCellEdge, type EdgeDrag, type Junction } from '../../core/edges';
 import type { CellBox, Layout } from '../../core/geometry';
 import { isolateSegment, joinLine } from '../../core/restructure';
 import type { Dir, Node, Sheet } from '../../core/types';
@@ -50,8 +50,19 @@ export function useEdgeDrag(params: Params): {
     latest.current = params;
   });
   const [active, setActive] = useState<string | null>(null);
-  /** The last click on an edge that did not move it – for the double click. */
-  const lastTap = useRef<{ splitId: string; time: number; x: number; y: number } | null>(null);
+  /** The last click on an edge (or a photo) that did not move it – for the double click. */
+  const lastTap = useRef<{ target: string; time: number; x: number; y: number } | null>(null);
+  /** True on the second of two clicks on the same target close in time and place. */
+  const isDouble = useCallback((target: string, ev: PointerEvent) => {
+    const prev = lastTap.current;
+    const now = ev.timeStamp;
+    if (prev && prev.target === target && now - prev.time < DOUBLE_TAP_MS && Math.hypot(ev.clientX - prev.x, ev.clientY - prev.y) < DOUBLE_TAP_PX) {
+      lastTap.current = null;
+      return true;
+    }
+    lastTap.current = { target, time: now, x: ev.clientX, y: ev.clientY };
+    return false;
+  }, []);
 
   /** `pick` chooses the edge once the direction of the movement is known (null: not yet). */
   const start = useCallback((
@@ -123,14 +134,9 @@ export function useEdgeDrag(params: Params): {
   const onGrabEdge = useCallback(
     (splitId: string, e: ReactPointerEvent) =>
       start(e, () => splitId, 'part', (ev, at) => {
-        const prev = lastTap.current;
-        const now = ev.timeStamp;
-        if (prev && prev.splitId === splitId && now - prev.time < DOUBLE_TAP_MS && Math.hypot(ev.clientX - prev.x, ev.clientY - prev.y) < DOUBLE_TAP_PX) {
-          lastTap.current = null;
-          latest.current.act({ type: 'flipEdge', splitId, x: at.x, y: at.y });
-        } else lastTap.current = { splitId, time: now, x: ev.clientX, y: ev.clientY };
+        if (isDouble(`edge:${splitId}`, ev)) latest.current.act({ type: 'flipEdge', splitId, x: at.x, y: at.y });
       }),
-    [start],
+    [start, isDouble],
   );
   const onGrabJunction = useCallback(
     (j: Junction, e: ReactPointerEvent) => start(e, (dir) => (dir === 'V' ? j.vertical[0] : dir === 'H' ? j.horizontal[0] : null) ?? null, 'line'),
@@ -150,8 +156,14 @@ export function useEdgeDrag(params: Params): {
           return d.splitId;
         },
         'part',
+        // A double tap on the photo turns its nearest edge around.
+        (ev, at) => {
+          if (!isDouble(`cell:${cell.leafId}`, ev)) return;
+          const near = nearestCellEdge(latest.current.layout, cell, at);
+          if (near) latest.current.act({ type: 'flipEdge', splitId: near.edge.splitId, x: near.at.x, y: near.at.y });
+        },
       ),
-    [start],
+    [start, isDouble],
   );
   return { active, onGrabEdge, onGrabJunction, onGrabCell };
 }

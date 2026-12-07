@@ -156,6 +156,23 @@ export function cellEdge(layout: Layout, cell: { x: number; y: number; w: number
 }
 
 /**
+ * The edge of `cell` nearest to the point `at` (mm), in either direction –
+ * for a double tap on a photo with the "Układ" tool. `at` is the point on that
+ * edge next to the finger (where isolateSegment cuts). Null for a single photo.
+ */
+export function nearestCellEdge(layout: Layout, cell: { x: number; y: number; w: number; h: number }, at: { x: number; y: number }): { edge: DividerBox; at: { x: number; y: number } } | null {
+  const v = cellEdge(layout, cell, 'V', at);
+  const h = cellEdge(layout, cell, 'H', at);
+  const dv = v ? Math.abs(at.x - (v.x + v.w / 2)) : Infinity;
+  const dh = h ? Math.abs(at.y - (h.y + h.h / 2)) : Infinity;
+  const edge = dv <= dh ? v : h;
+  if (!edge) return null;
+  const clampX = Math.min(cell.x + cell.w, Math.max(cell.x, at.x));
+  const clampY = Math.min(cell.y + cell.h, Math.max(cell.y, at.y));
+  return { edge, at: edge.dir === 'V' ? { x: edge.x + edge.w / 2, y: clampY } : { x: clampX, y: edge.y + edge.h / 2 } };
+}
+
+/**
  * Moves the edge of split `splitId` to `frac` while every other edge stays
  * where it is: only the photos right next to it change size. (Setting the
  * fraction alone would scale everything on both sides proportionally, so

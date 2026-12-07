@@ -10,7 +10,7 @@ Kreator kolaży zdjęć do druku. Działa w przeglądarce i na telefonie (PWA, t
 - **Krawędzie** między zdjęciami można przeciągać (myszą i palcem):
   - przesuwana krawędź zmienia tylko zdjęcia tuż przy niej, pozostałe krawędzie stoją w miejscu,
   - krawędź przyciąga się do innych krawędzi w jednej linii (Shift – bez przyciągania), więc łatwo zrobić „krzyżyk”,
-  - **dwuklik** (na telefonie dwa stuknięcia) w krawędź obraca ją: pionowa staje się poziomą i odwrotnie (tylko kliknięty odcinek, więc zmieniają się tylko zdjęcia przy nim; ponowny dwuklik przywraca układ),
+  - **dwuklik** (na telefonie dwa stuknięcia) w krawędź obraca ją: pionowa staje się poziomą i odwrotnie (tylko kliknięty odcinek, więc zmieniają się tylko zdjęcia przy nim; ponowny dwuklik przywraca układ). W trybie **Układ** wystarczy dwuklik w zdjęcie – obraca się jego krawędź najbliższa palcowi,
   - chwycenie krawędzi (kursor ↔ / ↕) przesuwa tylko ten jeden odcinek – także połowę linii przeciętej przez inną. Układ przebudowuje się w locie, nic nie przeskakuje,
   - w krzyżyku jest kropka (kursor ✥): przeciągnięcie jej przesuwa całą najdłuższą spójną linię – w bok pionową, w górę lub w dół poziomą,
   - pole nie robi się węższe niż 15 mm (na małych arkuszach mniej).
