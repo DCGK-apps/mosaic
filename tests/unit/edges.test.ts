@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beginEdgeDrag, cellEdge, dragFrac, junctions, minCellMm, moveEdge, snapTo } from '../../src/core/edges';
+import { beginEdgeDrag, cellEdge, dragFrac, junctions, minCellMm, moveEdge, nearestCellEdge, snapTo } from '../../src/core/edges';
 import { computeLayout } from '../../src/core/geometry';
 import { leaf, split } from './helpers';
 
@@ -97,6 +97,23 @@ describe('edges', () => {
     const jc = junctions(computeLayout(cols, sheet));
     expect(jc).toHaveLength(1);
     expect(jc[0]!.horizontal.toSorted()).toEqual(['l', 'r']);
+  });
+
+  it('nearestCellEdge: the edge of a photo nearest to the finger, in either direction', () => {
+    const tree = split('rows', 'H', 0.5, split('top', 'V', 0.4, leaf('a'), leaf('b')), split('bottom', 'V', 0.6, leaf('c'), leaf('d')));
+    const layout = computeLayout(tree, sheet);
+    const b = layout.cells.find((c) => c.leafId === 'b')!;
+    // Near the left side of b: the vertical edge, cut next to the finger.
+    const left = nearestCellEdge(layout, b, { x: b.x + 2, y: b.y + 10 })!;
+    expect(left.edge.splitId).toBe('top');
+    expect(left.at.y).toBeCloseTo(b.y + 10);
+    // Near the bottom (the right side is the sheet border, it does not count).
+    const bottom = nearestCellEdge(layout, b, { x: b.x + b.w - 1, y: b.y + b.h - 3 })!;
+    expect(bottom.edge.splitId).toBe('rows');
+    expect(bottom.at.x).toBeCloseTo(b.x + b.w - 1);
+    // A single photo has no edge.
+    const one = computeLayout(leaf('x'), sheet);
+    expect(nearestCellEdge(one, one.cells[0]!, { x: 5, y: 5 })).toBeNull();
   });
 
   it('cellEdge: the edge of a photo nearer to the finger, along the drag', () => {

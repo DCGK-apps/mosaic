@@ -212,3 +212,55 @@ test('touch: a long knob drag goes on smoothly – the knob is not replaced mid-
   expect(after[0]!.height - before[0]!.height).toBeGreaterThan(65);
   expect(after[1]!.height - before[1]!.height).toBeGreaterThan(65);
 });
+
+test('double click on an edge turns its part around (vertical ↔ horizontal); undo brings it back', async ({ page }) => {
+  const before = await cellBoxes(page);
+  const h = await horizontal(page);
+  await page.mouse.dblclick(h.x + h.width * 0.2, h.y + h.height / 2);
+
+  const after = await cellBoxes(page);
+  // The left column is now two photos side by side, the right one untouched.
+  expect(after[0]!.y).toBeCloseTo(after[2]!.y, 0);
+  expect(after[0]!.x).toBeLessThan(after[2]!.x);
+  expect(after[1]).toEqual(before[1]);
+  expect(after[3]).toEqual(before[3]);
+
+  await undoButton(page).click();
+  expect(await cellBoxes(page)).toEqual(before);
+});
+
+test('touch: a double tap on an edge turns it around', async ({ page }, info) => {
+  test.skip(!info.project.use.hasTouch, 'touch-only');
+  const before = await cellBoxes(page);
+  const v = await box(dividers(page, 'V').first());
+  const at = { x: v.x + v.width / 2, y: v.y + v.height * 0.3 };
+  const cdp = await page.context().newCDPSession(page);
+  for (let i = 0; i < 2; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  const after = await cellBoxes(page);
+  // The top row: photo 1 now above photo 2, the bottom row untouched.
+  expect(after[1]!.y).toBeGreaterThan(after[0]!.y + 10);
+  expect(after[2]).toEqual(before[2]);
+  expect(after[3]).toEqual(before[3]);
+});
+
+test('"Układ" tool: a double click (double tap) on a photo turns its nearest edge around', async ({ page }, info) => {
+  await page.getByTestId('tool-edges').click();
+  const before = await cellBoxes(page);
+  const c = before[2]!; // bottom-left, its nearest edge: the vertical one on the right
+  const at = { x: c.x + c.width - 8, y: c.y + c.height / 2 };
+  if (info.project.use.hasTouch) {
+    const cdp = await page.context().newCDPSession(page);
+    for (let i = 0; i < 2; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+  } else await page.mouse.dblclick(at.x, at.y);
+  // The bottom row: photo 3 now above photo 4; the top row untouched.
+  await expect.poll(async () => (await cellBoxes(page))[3]!.y).toBeGreaterThan(c.y + 10);
+  const after = await cellBoxes(page);
+  expect(after[0]).toEqual(before[0]);
+  expect(after[1]).toEqual(before[1]);
+});

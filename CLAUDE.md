@@ -34,7 +34,7 @@ src/core/          czysta logika (testy w tests/unit)
                    „taki jak krawędzie”; brak pola = wszystko jak krawędzie)
                    Crop {x,y ∈ -1..1, zoom ≥ 1} – zdjęcie zawsze „cover”
   doc.ts           docReducer + DocAction (addPhotos, toMagazine, fromMagazine, deleteFromMagazine,
-                   setMode, shuffle, autoStep, setFrac, moveEdge, isolate, joinLine, swap, setCrop, setSheet, rotateSheet,
+                   setMode, shuffle, autoStep, setFrac, moveEdge, isolate, joinLine, flipEdge, swap, setCrop, setSheet, rotateSheet,
                    addText, updateText, deleteText);
                    cleanOuter (walidacja OuterFrame, też w serialize), MAX_FRAME_MM = 60;
                    akcje losowe dostają `seed` (reducer jest czysty), DEFAULT_SHEET, emptyDoc
@@ -48,7 +48,7 @@ src/core/          czysta logika (testy w tests/unit)
   text.ts          napisy: FONTS, newTextBox, cleanText, layoutText (linie w mm – WSPÓLNE dla podglądu
                    i eksportu; pomiar przez Measure = canvas measureText), fontCss, moveText, snapAngle
   crop.ts tree.ts  kadrowanie; operacje na drzewie (setFrac ma tylko bezpieczne granice 1–99%)
-  restructure.ts   isolateSegment / joinLine: przebudowa drzewa bez zmiany prostokątów pól, tak by chwycona część
+  restructure.ts   isolateSegment / joinLine / flipEdge (dwuklik: odcinek krawędzi V↔H): przebudowa drzewa bez zmiany prostokątów pól, tak by chwycona część
                    przeciętej krawędzi była osobnym podziałem (obroty drzewa + refit ułamków z uwzględnieniem odstępu)
   edges.ts         przeciąganie krawędzi: beginEdgeDrag (zakres z minCellMm, cele przyciągania), dragFrac, moveEdge (inne krawędzie stoją), junctions (krzyżyki „+”), cellEdge (krawędź zdjęcia dla trybu Układ)
   history.ts       undo/redo; przeciąganie = `preview` (transient) + `end` → jeden krok
@@ -129,6 +129,7 @@ Sposoby chwytania (`useEdgeDrag` w `SheetView`, nasłuch na `window`, bo przebud
 - **Krawędź** (`Divider`, kursor ↔/↕): rusza się tylko ten odcinek. Przy pierwszym ruchu `isolateSegment` tnie krawędź w każdym krzyżyku, gdzie prostopadła linia przechodzi na drugą stronę w tej samej pozycji (±0,01 mm). Chwycona część zachowuje `splitId`, druga dostaje `{id}~n`.
 - **Zdjęcie w trybie Układ** (`onGrabCell`): kierunek pierwszego ruchu wybiera oś, potem jak przy krawędzi (tylko odcinek przy tym zdjęciu).
 - **Krzyżyk** (`JunctionKnob`, testid `junction`, kursor `move`, kropka): `junctions(layout)` znajduje tylko „+” (nie T). Kierunek pierwszego ruchu (4 px) wybiera linię: w bok → pionowa, w górę/dół → pozioma. `joinLine` łączy części w jednej linii w jeden podział (najwyższy prostopadły przodek, przez który linia przechodzi), więc rusza się najdłuższa spójna linia.
+- **Dwuklik / dwa stuknięcia w krawędź** (`useEdgeDrag`, `onGrabEdge`: dwa kliknięcia bez ruchu w 400 ms i 12 px – zdarzenia pointer, nie `dblclick`, bo ten na dotyku nie wszędzie działa): akcja `flipEdge` (restructure.ts) = `isolateSegment` w punkcie kliknięcia + zmiana `dir` tego podziału V↔H, `frac` bez zmian (drugi dwuklik przywraca obraz). Jeden krok cofania. W trybie Układ dwuklik w zdjęcie (`onGrabCell`) obraca krawędź zdjęcia najbliższą palcowi (`nearestCellEdge` w edges.ts).
 - Akcje `isolate` / `joinLine` i `setFrac` są `transient` – całe przeciągnięcie to jeden krok cofania. Obraz w chwili przebudowy się nie zmienia (`refit` liczy ułamki z prostokątów pól, z odstępem).
 - Przeciąganie używa akcji `moveEdge` (nie `setFrac`): wszystkie inne krawędzie zostają w miejscu, zmieniają się tylko zdjęcia przy krawędzi (zagnieżdżone podziały w tym samym kierunku dostają przeliczone ułamki). `setFrac` skalowałby wszystko proporcjonalnie, a inne linie „jechałyby” razem z nią.
 - Zakres: żadne zdjęcie przy krawędzi nie spada poniżej `minCellMm` (15 mm, na małych arkuszach 6% krótszego boku). Zakres zawsze obejmuje pozycję startową, więc nic nie skacze.

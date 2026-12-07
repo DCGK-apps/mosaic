@@ -226,3 +226,16 @@ export function isolateSegment(tree: Node, sheet: LayoutSheet, splitId: string, 
   // Give the part under the pointer the original id (the other part takes the new one).
   return mapNodes(current, (n) => (n.id === id ? { ...n, id: splitId } : n.id === splitId ? { ...n, id } : n));
 }
+
+/**
+ * Double click on an edge: the part of the edge under `at` turns around – a
+ * vertical edge becomes horizontal and the other way round. Only that part
+ * (as in a drag, see isolateSegment), so only the photos beside it change.
+ * The position (frac) is kept, so turning it again brings the picture back.
+ */
+export function flipEdge(tree: Node, sheet: LayoutSheet, splitId: string, at: { x: number; y: number }): Node {
+  const isolated = isolateSegment(tree, sheet, splitId, at);
+  const s = find(isolated, splitId);
+  if (!s || s.kind !== 'split') return tree;
+  return mapNodes(isolated, (n) => (n.id === splitId && n.kind === 'split' ? { ...n, dir: n.dir === 'V' ? 'H' : 'V' } : n));
+}
